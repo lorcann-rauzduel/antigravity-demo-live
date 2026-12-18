@@ -1,0 +1,50 @@
+name: CI/CD
+
+# Sur chaque pull request, et sur main après une fusion
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Par défaut, le pipeline lit seulement le dépôt
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      # Récupère le code et installe pnpm
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      # Vérifie le serveur MCP : installation, puis types
+      - run: pnpm --dir tools/site-check install --frozen-lockfile
+      - run: pnpm --dir tools/site-check typecheck
+
+      # Construit le site, avec le commit dans version.json
+      - run: |
+          mkdir _site
+          cp index.html aide.html _site/
+          echo "{\"commit\": \"$GITHUB_SHA\"}" > _site/version.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    # Seulement sur main, et seulement si la vérification a réussi
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+
+    # Les droits d'écriture sur Pages, pour ce job seulement
+    permissions:
+      pages: write
+      id-token: write
+    environment: github-pages
+    steps:
+      # Vérifie que Pages est prêt, puis publie le site construit
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4
