@@ -6,7 +6,7 @@
     },
     "site-check": {
       "command": "pnpm",
-      "args": ["--silent", "--dir", "/Users/lorcannrauzduel/formations/organizations/sparks/formations/google-antigravity/demo/depot-live/tools/site-check", "start"]
+      "args": ["--silent", "--dir", "tools/site-check", "start"]
     }
   }
 }
