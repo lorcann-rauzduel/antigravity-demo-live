@@ -420,6 +420,22 @@
       font-weight: 600;
     }
 
+    .expense-filter {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .expense-filter label {
+      white-space: nowrap;
+    }
+
+    .expense-filter select {
+      flex: 1;
+      min-width: 0;
+    }
+
     .expense-list {
       list-style: none;
       margin: 0;
@@ -498,6 +514,12 @@
 
       .field-row {
         grid-template-columns: 1fr;
+      }
+
+      .expense-filter {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
       }
     }
   </style>
@@ -620,6 +642,10 @@
               Exporter CSV
             </button>
           </div>
+          <div class="expense-filter">
+            <label for="expense-category-filter">Filtrer par catégorie</label>
+            <select id="expense-category-filter" name="categoryFilter"></select>
+          </div>
           <ul id="expense-list" class="expense-list"></ul>
           <p id="expense-empty" class="hint">Aucune dépense enregistrée.</p>
         </section>
@@ -632,6 +658,7 @@
 
     // === PURE_DOMAIN_START ===
     const DEFAULT_CATEGORY = "Autre";
+    const ALL_CATEGORIES_FILTER = "ALL";
     const EXPENSE_CATEGORIES = Object.freeze([
       "Alimentation",
       "Transport",
@@ -645,6 +672,19 @@
       return typeof rawCategory === "string" && EXPENSE_CATEGORIES.includes(rawCategory)
         ? rawCategory
         : DEFAULT_CATEGORY;
+    }
+
+    function filterExpensesByCategory(expenses, selectedCategory) {
+      if (
+        !selectedCategory ||
+        selectedCategory === ALL_CATEGORIES_FILTER ||
+        !EXPENSE_CATEGORIES.includes(selectedCategory)
+      ) {
+        return [...expenses];
+      }
+      return expenses.filter(
+        (expense) => normalizeCategory(expense.category) === selectedCategory
+      );
     }
 
     function normalizeMemberName(rawName) {
@@ -928,6 +968,7 @@
     // === UI CONTROLLER & SAFE DOM RENDERING ===
     const state = loadState();
     let selectedParticipantIds = new Set(state.members.map((m) => m.id));
+    let selectedCategoryFilter = ALL_CATEGORIES_FILTER;
 
     const elements = {
       totalSpent: document.getElementById("total-spent"),
@@ -955,6 +996,7 @@
       expenseList: document.getElementById("expense-list"),
       expenseEmpty: document.getElementById("expense-empty"),
       expensesCount: document.getElementById("expenses-count"),
+      expenseCategoryFilter: document.getElementById("expense-category-filter"),
       exportCsvBtn: document.getElementById("export-csv-btn"),
     };
 
@@ -1226,14 +1268,40 @@
       elements.categoriesContainer.append(table);
     }
 
+    function renderExpenseCategoryFilter() {
+      if (elements.expenseCategoryFilter.options.length === 0) {
+        const allOption = document.createElement("option");
+        allOption.value = ALL_CATEGORIES_FILTER;
+        allOption.textContent = "Toutes les catégories";
+        elements.expenseCategoryFilter.append(allOption);
+
+        for (const category of EXPENSE_CATEGORIES) {
+          const option = document.createElement("option");
+          option.value = category;
+          option.textContent = category;
+          elements.expenseCategoryFilter.append(option);
+        }
+      }
+      elements.expenseCategoryFilter.value = selectedCategoryFilter;
+    }
+
     function renderExpenses() {
-      elements.expensesCount.textContent = String(state.expenses.length);
+      renderExpenseCategoryFilter();
+      const filteredExpenses = filterExpensesByCategory(
+        state.expenses,
+        selectedCategoryFilter
+      );
+      elements.expensesCount.textContent = String(filteredExpenses.length);
       elements.expenseList.replaceChildren();
-      elements.expenseEmpty.hidden = state.expenses.length > 0;
+      elements.expenseEmpty.hidden = filteredExpenses.length > 0;
+      elements.expenseEmpty.textContent =
+        selectedCategoryFilter === ALL_CATEGORIES_FILTER
+          ? "Aucune dépense enregistrée."
+          : `Aucune dépense dans la catégorie « ${selectedCategoryFilter} ».`;
       elements.exportCsvBtn.disabled = state.expenses.length === 0;
 
       const nameById = new Map(state.members.map((m) => [m.id, m.name]));
-      const sorted = [...state.expenses].reverse();
+      const sorted = [...filteredExpenses].reverse();
 
       for (const expense of sorted) {
         const li = document.createElement("li");
@@ -1384,6 +1452,15 @@
       renderAll();
     });
 
+    elements.expenseCategoryFilter.addEventListener("change", () => {
+      const value = elements.expenseCategoryFilter.value;
+      selectedCategoryFilter =
+        value === ALL_CATEGORIES_FILTER || EXPENSE_CATEGORIES.includes(value)
+          ? value
+          : ALL_CATEGORIES_FILTER;
+      renderExpenses();
+    });
+
     elements.exportCsvBtn.addEventListener("click", () => {
       if (state.expenses.length === 0) {
         return;
@@ -1410,6 +1487,7 @@
       state.members = [];
       state.expenses = [];
       selectedParticipantIds = new Set();
+      selectedCategoryFilter = ALL_CATEGORIES_FILTER;
       showError(elements.memberError, "");
       showError(elements.expenseError, "");
       saveState(state);
