@@ -11,4 +11,4 @@ description: >-
 - Le message d'erreur dit comment corriger la saisie.
 - Aucune donnée personnelle n'est écrite dans les journaux.
 - Après une modification, ouvrir la page en taille de téléphone
-  et essayer d'envoyer le formulaire vide.
+  et essayer le formulaire sans aucun champ rempli.
