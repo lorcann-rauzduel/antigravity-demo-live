@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "github": {
+      "serverUrl": "https://api.githubcopilot.com/mcp/x/issues",
+      "enabledTools": ["list_issues", "issue_read", "issue_write"]
+    },
+    "site-check": {
+      "command": "pnpm",
+      "args": ["--silent", "--dir", "/Users/lorcannrauzduel/formations/organizations/sparks/formations/google-antigravity/demo/depot-live/tools/site-check", "start"]
+    }
+  }
+}
